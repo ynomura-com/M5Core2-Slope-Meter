@@ -141,3 +141,7 @@ slope_meter_hud/
   slope_meter_hud.ino   # 本体のスケッチ(HUD版)
 README.md
 ```
+
+## ライセンス
+
+このプロジェクトは [MIT License](LICENSE) のもとで公開されています。
