@@ -2,7 +2,7 @@
 
 M5Stack Core2 の内蔵IMUでピッチ角・ロール角をリアルタイムに測り、航空機のHUD(ヘッドアップディスプレイ)風のグラフィックで表示するスロープメーターです。
 
-<img width="760" height="616" alt="Core2SlopeMeter2" src="https://github.com/user-attachments/assets/370068f2-5a15-4f97-898e-45bb69c7674b" />
+<img width="402" height="362" alt="image" src="https://github.com/user-attachments/assets/f0346d2e-b035-4a0e-bf36-d10fb975b4e8" />
 
 ## 特長
 
