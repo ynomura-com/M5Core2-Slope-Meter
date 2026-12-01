@@ -46,7 +46,8 @@ constexpr uint16_t C_HUD   = rgb565(60, 255, 120);
 constexpr uint16_t C_DIM   = rgb565(20, 120, 55);
 constexpr uint16_t C_AMBER = rgb565(255, 190, 0);
 constexpr uint16_t C_RED   = rgb565(255, 70, 50);
-constexpr uint16_t C_GROUND = rgb565(60, 130, 180);   // 水平線より下の背景(薄い水色)
+constexpr uint16_t C_SKY    = rgb565(60, 130, 180);   // 水平線より上(空・淡い水色)
+constexpr uint16_t C_GROUND = rgb565(140, 96, 52);    // 水平線より下(地表・茶色)
 
 M5Canvas canvas(&M5.Display);
 Preferences prefs;
@@ -58,6 +59,7 @@ float offP[2] = {0, 0}, offR[2] = {0, 0};   // モードごとのゼロ点
 const char *KEY_P[2]     = {"up", "fp"};
 const char *KEY_R[2]     = {"ur", "fr"};
 const char *MODE_NAME[2] = {"UPRIGHT", "FLAT"};
+const char *BUILD_TAG    = "v3-sky";   // ヘッダに表示。どの版が動いているかの確認用
 uint32_t toastUntil = 0;                   // モード切替メッセージの表示期限
 float pitch = 0, roll = 0, tilt = 0;
 bool  hold = false;
@@ -160,26 +162,33 @@ void lineLocal(float lx0, float ly0, float lx1, float ly1, uint16_t c) {
   thickLine(x0, y0, x1, y1, c);
 }
 
-// ---- 水平線(0°)と、その下側の水色背景 ---------------------------
+// ---- 水平線(0°)・空・地表 -----------------------------------------
+void fillTri(float ax, float ay, float bx, float by, float tx, float ty, uint16_t c) {
+  canvas.fillTriangle(lroundf(ax), lroundf(ay), lroundf(bx), lroundf(by),
+                      lroundf(tx), lroundf(ty), c);
+}
+
 void drawGround() {
   canvas.setClipRect(0, 0, W, 218);   // 下のソフトボタン帯は塗らない
 
   const float E = 700.0f;
   float hy = pitch * PPD;
-  float x0, y0, x1, y1, x2, y2, x3, y3;
-  toScreen(-E, hy,     x0, y0);
-  toScreen( E, hy,     x1, y1);
-  toScreen( E, hy + E, x2, y2);
-  toScreen(-E, hy + E, x3, y3);
+  float x0, y0, x1, y1, x2, y2, x3, y3, x4, y4, x5, y5;
+  toScreen(-E, hy - E, x0, y0);   // 空(水平線より上)
+  toScreen( E, hy - E, x1, y1);
+  toScreen( E, hy,     x2, y2);   // 水平線
+  toScreen(-E, hy,     x3, y3);
+  toScreen( E, hy + E, x4, y4);   // 地表(水平線より下)
+  toScreen(-E, hy + E, x5, y5);
 
-  // 水平線より下側(ロールに合わせて傾く)を塗りつぶす
-  canvas.fillTriangle(lroundf(x0), lroundf(y0), lroundf(x1), lroundf(y1),
-                      lroundf(x2), lroundf(y2), C_GROUND);
-  canvas.fillTriangle(lroundf(x0), lroundf(y0), lroundf(x2), lroundf(y2),
-                      lroundf(x3), lroundf(y3), C_GROUND);
+  // 水平線より上側(空)と下側(地表)を、ロールに合わせて塗り分ける
+  fillTri(x0, y0, x1, y1, x2, y2, C_SKY);
+  fillTri(x0, y0, x2, y2, x3, y3, C_SKY);
+  fillTri(x3, y3, x2, y2, x4, y4, C_GROUND);
+  fillTri(x3, y3, x4, y4, x5, y5, C_GROUND);
 
   // 0° の水平線(画面全幅)
-  thickLine(x0, y0, x1, y1, C_HUD);
+  thickLine(x3, y3, x2, y2, C_HUD);
 
   canvas.clearClipRect();
 }
@@ -343,13 +352,14 @@ void drawFrame() {
   canvas.setTextColor(C_HUD);
   canvas.setTextDatum(top_left);
   canvas.drawString("SLOPE HUD", 4, 3);
-  canvas.setTextColor(C_DIM);
+  canvas.setTextColor(C_HUD);
   canvas.drawString(MODE_NAME[mode], 66, 3);
+  canvas.drawString(BUILD_TAG, 112, 3);
 
   canvas.setTextDatum(top_right);
   char bat[12];
   snprintf(bat, sizeof(bat), "BAT %d%%", (int)M5.Power.getBatteryLevel());
-  canvas.setTextColor(C_DIM);
+  canvas.setTextColor(C_HUD);
   canvas.drawString(bat, W - 4, 3);
 
   if (hold) {
@@ -424,6 +434,15 @@ void setup() {
     M5.Display.setRotation(M5.Display.getRotation() ^ 1);
   }
   M5.Display.setBrightness(200);
+
+  // 起動直後のスプラッシュ(新しい版が動いているかの確認用)
+  M5.Display.fillScreen(TFT_BLACK);
+  M5.Display.setFont(&fonts::Font4);
+  M5.Display.setTextDatum(middle_center);
+  M5.Display.setTextColor(TFT_GREEN);
+  M5.Display.drawString("SLOPE HUD", M5.Display.width() / 2, 100);
+  M5.Display.drawString(BUILD_TAG, M5.Display.width() / 2, 135);
+  delay(1500);
 
   if (!M5.Imu.isEnabled()) {
     M5.Display.setTextColor(TFT_RED);
